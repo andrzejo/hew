@@ -2612,7 +2612,11 @@ msgid "Click the second point."
 msgstr "Klicken Sie auf den zweiten Punkt."
 
 #: src/App.tsx
-msgid "Click the view to lock the mouse · W A S D walk · scroll looks · Esc exits"
+#~ msgid "Click the view to lock the mouse · W A S D walk · scroll looks · Esc exits"
+#~ msgstr ""
+
+#: src/App.tsx
+msgid "Click the view to lock the mouse · W A S D walk · Space jumps · hold C to crouch · scroll looks · Esc exits"
 msgstr ""
 
 #: src/App.tsx
@@ -13104,7 +13108,11 @@ msgid "W"
 msgstr "B"
 
 #: src/App.tsx
-msgid "W A S D walk · mouse looks · Shift faster · Esc exits"
+#~ msgid "W A S D walk · mouse looks · Shift faster · Esc exits"
+#~ msgstr ""
+
+#: src/App.tsx
+msgid "W A S D walk · Space jumps · hold C to crouch · mouse looks · Shift faster · Esc exits"
 msgstr ""
 
 #: src/App.tsx

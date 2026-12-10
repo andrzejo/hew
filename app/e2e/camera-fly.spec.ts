@@ -599,7 +599,7 @@ test.describe('Fly ▸ cursor lock (docs/design/fly-navigation.md §10 "Cursor l
   })
 })
 
-test('First Person drops onto the upper floor and stops at a wall', async ({ page }) => {
+test('First Person lands on the upper floor, crouches, jumps, and stops at a wall', async ({ page }) => {
   await setupUnlocked(page)
   await page.evaluate(() => {
     const hew = window.__hew_test!
@@ -613,12 +613,24 @@ test('First Person drops onto the upper floor and stops at a wall', async ({ pag
   await expect(flyHint(page)).toHaveText('First Person')
   await expect.poll(async () => (await readCameraState(page)).eye[2]).toBeCloseTo(4.655, 1)
 
+  await page.keyboard.down('c')
+  try {
+    await expect.poll(async () => (await readCameraState(page)).eye[2]).toBeCloseTo(4.055, 1)
+  } finally {
+    await page.keyboard.up('c')
+  }
+  await expect.poll(async () => (await readCameraState(page)).eye[2]).toBeCloseTo(4.655, 2)
+
+  await page.keyboard.press('Space')
+  await expect.poll(async () => (await readCameraState(page)).eye[2]).toBeGreaterThan(5)
+  await expect.poll(async () => (await readCameraState(page)).eye[2]).toBeCloseTo(4.655, 1)
+
   await page.keyboard.down('w')
   try {
-    await expect.poll(async () => (await readCameraState(page)).eye[0]).toBeCloseTo(-0.305, 1)
+    await expect.poll(async () => (await readCameraState(page)).eye[0]).toBeCloseTo(-0.230, 1)
     // Keep pushing long enough to cross the thin wall if collisions were disabled.
     await page.waitForTimeout(500)
-    expect((await readCameraState(page)).eye[0]).toBeCloseTo(-0.305, 1)
+    expect((await readCameraState(page)).eye[0]).toBeCloseTo(-0.230, 1)
   } finally {
     await page.keyboard.up('w')
   }

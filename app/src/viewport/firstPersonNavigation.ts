@@ -3,15 +3,21 @@ import { Vector3, type BufferGeometry, type Matrix4 } from 'three'
 import { horizontalBasis, type V3 } from '../tools/cameraWalkMath'
 import type { FlyKey } from './flyNavigation'
 
-const RADIUS = 0.3
+const RADIUS = 0.225
 const HEIGHT = 1.8
 const EYE_HEIGHT = 1.65
 const EYE_OFFSET = EYE_HEIGHT - HEIGHT / 2
+const CROUCH_HEIGHT = 1.2
+const CROUCH_TRANSITION_SPEED = 4
+const CROUCH_SPEED = 1
 const SKIN = 0.005
 const MAX_STEP_HEIGHT = 0.5
 const MIN_STEP_DEPTH = 0.15
 const WALK_SPEED = 2
 const GRAVITY = 9.81
+const JUMP_SPEED = 4.3
+const JUMP_BUFFER_SECONDS = 0.15
+const MOVEMENT_EPSILON = 1e-5
 const TERMINAL_SPEED = 30
 const UP = { x: 0, y: 0, z: 1 }
 
@@ -31,8 +37,12 @@ export class FirstPersonNavigation {
   private readonly world = new RAPIER.World({ x: 0, y: 0, z: 0 })
   private readonly controller = this.world.createCharacterController(SKIN)
   private readonly player: RAPIER.Collider
+  private readonly standingShape = new RAPIER.Capsule(HEIGHT / 2 - RADIUS, RADIUS)
+  private height = HEIGHT
   private readonly surfaces: RAPIER.Collider[] = []
   private verticalSpeed = 0
+  private grounded = false
+  private jumpBuffer = 0
   private highestSurface = 0
 
   constructor() {
@@ -80,6 +90,8 @@ export class FirstPersonNavigation {
   }
 
   spawn(eye: V3): V3 {
+    this.grounded = false
+    this.jumpBuffer = 0
     this.verticalSpeed = 0
     if (this.place(eye)) return eye
     // An orbit camera can start with the bottom of the capsule through the floor.
@@ -100,24 +112,65 @@ export class FirstPersonNavigation {
     ) === null
   }
 
-  step(dt: number, yaw: number, held: ReadonlySet<FlyKey>, sprint: boolean): V3 {
+  requestJump(): void {
+    this.jumpBuffer = JUMP_BUFFER_SECONDS
+  }
+
+  private updateStance(dt: number, crouch: boolean): void {
+    const targetHeight = crouch ? CROUCH_HEIGHT : HEIGHT
+    if (this.height === targetHeight) return
+
+    const position = this.player.translation()
+    if (!crouch) {
+      const standingCenter = { ...position, z: position.z + (HEIGHT - this.height) / 2 }
+      if (this.world.intersectionWithShape(
+        standingCenter, this.player.rotation(), this.standingShape, undefined, undefined, this.player,
+      ) !== null) return
+    }
+
+    const change = dt * CROUCH_TRANSITION_SPEED
+    const nextHeight = crouch
+      ? Math.max(CROUCH_HEIGHT, this.height - change)
+      : Math.min(HEIGHT, this.height + change)
+    this.player.setShape(nextHeight === HEIGHT
+      ? this.standingShape
+      : new RAPIER.Capsule(nextHeight / 2 - RADIUS, RADIUS))
+    // Keep the bottom of the capsule fixed as its height changes.
+    this.player.setTranslation({ ...position, z: position.z + (nextHeight - this.height) / 2 })
+    this.height = nextHeight
+  }
+
+  step(dt: number, yaw: number, held: ReadonlySet<FlyKey>, sprint: boolean, crouch = false): V3 {
+    this.updateStance(dt, crouch)
+    const crouched = this.height < HEIGHT
     const forwardInput = Number(held.has('forward')) - Number(held.has('back'))
     const rightInput = Number(held.has('right')) - Number(held.has('left'))
     const { forward, right } = horizontalBasis(yaw)
-    const speed = WALK_SPEED * (sprint ? 2 : 1)
+    const speed = crouched ? CROUCH_SPEED : WALK_SPEED * (sprint ? 2 : 1)
     const stride = speed * dt / Math.max(1, Math.hypot(forwardInput, rightInput))
     const dx = (forwardInput * forward[0] + rightInput * right[0]) * stride
     const dy = (forwardInput * forward[1] + rightInput * right[1]) * stride
 
+    // A press just before touchdown still jumps on the next grounded step.
+    if (!crouched && this.grounded && this.jumpBuffer > 0) {
+      this.jumpBuffer = 0
+      this.verticalSpeed = JUMP_SPEED
+    } else {
+      this.jumpBuffer = Math.max(0, this.jumpBuffer - dt)
+    }
     this.verticalSpeed = Math.max(-TERMINAL_SPEED, this.verticalSpeed - GRAVITY * dt)
-    this.controller.computeColliderMovement(this.player, { x: dx, y: dy, z: this.verticalSpeed * dt })
+    const dz = this.verticalSpeed * dt
+    this.controller.computeColliderMovement(this.player, { x: dx, y: dy, z: dz })
     const movement = this.controller.computedMovement()
-    if (this.controller.computedGrounded()) this.verticalSpeed = 0
+    this.grounded = dz <= 0 && this.controller.computedGrounded()
+    if (this.grounded || (dz > 0 && movement.z < dz - MOVEMENT_EPSILON)) {
+      this.verticalSpeed = 0
+    }
     const position = this.player.translation()
     const next = { x: position.x + movement.x, y: position.y + movement.y, z: position.z + movement.z }
     this.player.setTranslation(next)
     this.world.updateSceneQueries()
-    return [next.x, next.y, next.z + EYE_OFFSET]
+    return [next.x, next.y, next.z + EYE_OFFSET + (this.height - HEIGHT) / 2]
   }
 
   dispose(): void {

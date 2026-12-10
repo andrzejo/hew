@@ -2665,8 +2665,12 @@ msgid "Click the second point."
 msgstr "Click the second point."
 
 #: src/App.tsx
-msgid "Click the view to lock the mouse · W A S D walk · scroll looks · Esc exits"
-msgstr "Click the view to lock the mouse · W A S D walk · scroll looks · Esc exits"
+#~ msgid "Click the view to lock the mouse · W A S D walk · scroll looks · Esc exits"
+#~ msgstr "Click the view to lock the mouse · W A S D walk · scroll looks · Esc exits"
+
+#: src/App.tsx
+msgid "Click the view to lock the mouse · W A S D walk · Space jumps · hold C to crouch · scroll looks · Esc exits"
+msgstr "Click the view to lock the mouse · W A S D walk · Space jumps · hold C to crouch · scroll looks · Esc exits"
 
 #: src/App.tsx
 msgid "click the view to look with the mouse · W S forward/back · A D strafe · E Q up/down · scroll looks · pinch sets speed · Shift fast · Esc exits"
@@ -13354,8 +13358,12 @@ msgid "W"
 msgstr "W"
 
 #: src/App.tsx
-msgid "W A S D walk · mouse looks · Shift faster · Esc exits"
-msgstr "W A S D walk · mouse looks · Shift faster · Esc exits"
+#~ msgid "W A S D walk · mouse looks · Shift faster · Esc exits"
+#~ msgstr "W A S D walk · mouse looks · Shift faster · Esc exits"
+
+#: src/App.tsx
+msgid "W A S D walk · Space jumps · hold C to crouch · mouse looks · Shift faster · Esc exits"
+msgstr "W A S D walk · Space jumps · hold C to crouch · mouse looks · Shift faster · Esc exits"
 
 #: src/App.tsx
 msgid "W S forward/back · A D strafe · E Q up/down · mouse or trackpad looks · wheel or pinch sets speed · Shift fast · Esc exits"

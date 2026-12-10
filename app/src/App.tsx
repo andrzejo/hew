@@ -9591,8 +9591,8 @@ export default function App() {
   const flyKeys =
     fly.mode === 'first-person'
       ? fly.locked
-        ? t`W A S D walk · mouse looks · Shift faster · Esc exits`
-        : t`Click the view to lock the mouse · W A S D walk · scroll looks · Esc exits`
+        ? t`W A S D walk · Space jumps · hold C to crouch · mouse looks · Shift faster · Esc exits`
+        : t`Click the view to lock the mouse · W A S D walk · Space jumps · hold C to crouch · scroll looks · Esc exits`
       : fly.mode === 'hold'
         ? t`W S forward/back · A D strafe · E Q up/down · wheel speed · Shift fast`
         : fly.locked

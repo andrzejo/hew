@@ -9462,6 +9462,7 @@ export default function Viewport({
     let lastFirstPersonEye: WalkV3 | null = null
     let firstPersonPaused = false
     let firstPersonSprint = false
+    let firstPersonCrouch = false
     const walkingKeys = new Set<NonNullable<ReturnType<typeof flyKeyForCode>>>()
 
 
@@ -12937,7 +12938,7 @@ export default function Viewport({
         let remaining = Math.min(0.1, dt / 1000)
         while (remaining > 0) {
           const step = Math.min(remaining, 1 / 60)
-          eye = firstPerson.step(step, flyYaw, walkingKeys, firstPersonSprint)
+          eye = firstPerson.step(step, flyYaw, walkingKeys, firstPersonSprint, firstPersonCrouch)
           remaining -= step
         }
         if (eye.some((value, i) => Math.abs(value - original[i]) > 1e-6)) {
@@ -13059,6 +13060,7 @@ export default function Viewport({
       lastFirstPersonEye = null
       walkingKeys.clear()
       firstPersonSprint = false
+      firstPersonCrouch = false
       firstPersonPaused = false
     }
 
@@ -13333,10 +13335,14 @@ export default function Viewport({
       }
       if (firstPersonActive) {
         const key = flyKeyForCode(ev.code)
-        if (key === null && ev.key !== 'Shift') return
+        const jump = ev.code === 'Space'
+        const crouch = ev.code === 'KeyC'
+        if (key === null && !jump && !crouch && ev.key !== 'Shift') return
         ev.preventDefault()
         ev.stopImmediatePropagation()
         firstPersonPaused = false
+        if (jump && !ev.repeat) firstPerson?.requestJump()
+        if (crouch) firstPersonCrouch = true
         if (ev.key === 'Shift') firstPersonSprint = true
         if (key !== null && key !== 'up' && key !== 'down') walkingKeys.add(key)
         flyEnsureLoop()
@@ -13361,6 +13367,7 @@ export default function Viewport({
       flyEnsureLoop()
     }
     function onFlyKeyUpCapture(ev: KeyboardEvent): void {
+      if (ev.code === 'KeyC') firstPersonCrouch = false
       if (ev.key === 'Shift') {
         flight.setSprint(false)
         firstPersonSprint = false
@@ -13378,6 +13385,7 @@ export default function Viewport({
         firstPersonPaused = true
         walkingKeys.clear()
         firstPersonSprint = false
+        firstPersonCrouch = false
         flyStopLoop()
       }
       if (flyHold) flyHoldEnd()
