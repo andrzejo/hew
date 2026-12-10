@@ -598,3 +598,30 @@ test.describe('Fly ▸ cursor lock (docs/design/fly-navigation.md §10 "Cursor l
     await expect.poll(() => page.evaluate(() => window.__hew_test!.getSketchIds().length)).toBe(sketchesBefore + 1)
   })
 })
+
+test('First Person drops onto the upper floor and stops at a wall', async ({ page }) => {
+  await setupUnlocked(page)
+  await page.evaluate(() => {
+    const hew = window.__hew_test!
+    hew.drawBox([-4, -5, 0], [0, 5, 0], 3)
+    hew.drawBox([0, -4, 0], [0.05, 4, 0], 7)
+    hew.setCamera({ position: [-2, 0, 9], target: [0, 0, 9], up: [0, 0, 1], fovDeg: 45 })
+  })
+
+  await page.getByRole('button', { name: 'Camera' }).click()
+  await page.getByText('First Person', { exact: true }).click()
+  await expect(flyHint(page)).toHaveText('First Person')
+  await expect.poll(async () => (await readCameraState(page)).eye[2]).toBeCloseTo(4.655, 1)
+
+  await page.keyboard.down('w')
+  try {
+    await expect.poll(async () => (await readCameraState(page)).eye[0]).toBeCloseTo(-0.305, 1)
+    // Keep pushing long enough to cross the thin wall if collisions were disabled.
+    await page.waitForTimeout(500)
+    expect((await readCameraState(page)).eye[0]).toBeCloseTo(-0.305, 1)
+  } finally {
+    await page.keyboard.up('w')
+  }
+  await page.keyboard.press('Escape')
+  await expect(flyHint(page)).toHaveCount(0)
+})

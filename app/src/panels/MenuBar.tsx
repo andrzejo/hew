@@ -320,6 +320,8 @@ export interface MenuBarProps {
   flyChecked?: boolean
   /** Toggle Camera ▸ Fly. */
   onToggleFly?: () => void
+  firstPersonChecked?: boolean
+  onToggleFirstPerson?: () => void
   /** Open document windows (Tauri multi-window only), rendered as a tail of
    *  focus-this-window entries at the end of the Window menu — the current
    *  window's entry is checked. `undefined` on plain web (single window, no
@@ -1021,6 +1023,8 @@ export function MenuBar({
   onToggleParallelProjection,
   flyChecked,
   onToggleFly,
+  firstPersonChecked,
+  onToggleFirstPerson,
   onOpenSettings,
   onReportBug,
   onSentReports,
@@ -1804,6 +1808,12 @@ export function MenuBar({
               shortcut={sc('toggle-fly')}
               checked={flyChecked ?? false}
               onClick={withClose(() => onToggleFly?.())}
+            />
+            <CheckMenuItem
+              label={t`First Person`}
+              shortcut={sc('toggle-first-person')}
+              checked={firstPersonChecked ?? false}
+              onClick={withClose(() => onToggleFirstPerson?.())}
             />
             <div style={SEPARATOR_STYLE} />
             {/* No standalone Field of View entry (camera-playtest2.md §2 —

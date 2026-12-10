@@ -107,6 +107,7 @@ import {
   lookAroundDrag,
   type V3 as WalkV3,
 } from '../tools/cameraWalkMath'
+import type { FirstPersonNavigation } from './firstPersonNavigation'
 import { FLY_SCROLL_LOOK_GAIN, FlyIntegrator, flyKeyForCode, formatFlySpeed } from './flyNavigation'
 import { FlyCursorLock, chooseFlyCursorLockProvider, flyLookDelta } from './flyCursorLock'
 import { isTauri } from '../io/fileHost'
@@ -726,7 +727,7 @@ const STANDARD_VIEWS: Record<StandardView, { eye: [number, number, number] }> = 
  * platform without one), which decides whether the latched hint says to
  * click the view to look or to scroll.
  */
-export type FlyMode = 'off' | 'hold' | 'latched'
+export type FlyMode = 'off' | 'hold' | 'latched' | 'first-person'
 export interface FlyState {
   mode: FlyMode
   speedText: string
@@ -927,6 +928,7 @@ export interface ViewportApi {
    * works inside a latched flight; Escape latches off. Refused under
    * `readOnly` (Shop Mode has no keyboard).
    */
+  toggleFirstPerson: () => void
   setFlyLatched: (on: boolean) => void
   toggleFlyLatched: () => void
   /** The current flight state — what the last `onFlyChange` reported. */
@@ -8700,7 +8702,7 @@ export default function Viewport({
       apiRefRef.current.current = { refreshSelectionColors: () => { sceneRenderer.refreshSelectionColors(); scheduleRender() }, runBoolean, operandTriangles, runGroup, runUngroup, runReparent, runDelete, runMakeComponent, runPlaceInstance, runExplodeInstance, runMakeUnique, runFlipAlong, runOpenExplodeSession, runOpenExplodeSessionOrFallback: openExplodeSessionOrFallback, runCloseExplodeSession, explodeSessionInstance: () => explodeSessionInstanceRef.current, runOpenGroupSession, runCloseGroupSession, runCloseInnermostSession, sessionStack: () => [...sessionStackRef.current], sessionMembers: () => (sessionDirectMembersRef.current === null ? null : [...sessionDirectMembersRef.current]), hasArmedGesture: () => toolHasArmedGesture(toolController.activeTool), confirmPendingRescale, cancelPendingRescale, notifyLoaded, refreshScene, refreshSketches, refreshSessionScope, syncMaterialOpacity, isCapturingInput, runUndo, runRedo, zoomExtents, zoomToWorldBounds, setHealthOverlay, setStandardView, setViewDirection, orbitDrag, endOrbitDrag, subscribeCameraOrientation, setCamera, captureFrame, renderPrintPages, getPrintView, computePrintExtent, getSelectedIds: () => sceneRenderer.getSelectedIds(), getHiddenIds: () => ({ objects: [...baseHidden.objects], instances: [...baseHidden.instances] }), getEffectiveHiddenIds, isolate, clearIsolation, setFramingInset: (rightPx: number, leftPx = 0) => { framingInset = { left: leftPx, right: rightPx } }, refreshIsolation, getIsolation: () => {
         const isolation = isolationCtl.state()
         return isolation === null ? null : [...isolation.targets]
-      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlane, setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setGuidesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFlyLatched: () => setFlyLatched(!flyLatched), getFlyState: () => ({ ...flyState }) }
+      }, collectAnnotationDrawing: () => sceneRenderer.collectAnnotationDrawing(), worldToScreen: worldToScreenPx, getDrawPlaneCue: () => drawPlaneCueLayer.current, getFaceCue: () => faceCueLayer.current, getDrawPlaneState, pipClick, pipEnabled, pipWillRelease, subscribeDrawPlaneState, getHoverHighlight: () => sceneRenderer.getHoverHighlight(), rayAtCanvasPoint, frameCount: () => renderScheduler.frameCount, getCamera, getCameraState, applyCameraState, tweenCameraState, cancelCameraTween, setSectionPlane, setHomeFraming, goHomeView, setHidden, selectAll, invertSelection, setAxesVisible, setPartAxesVisible, getPartAxesInfo, setGridVisible, setViewStyle, getBackdropInfo, setRenderMode, getRenderMode: () => sceneRenderer.getRenderMode(), setGuidesVisible, setTangentEdgesVisible, getTangentEdgeInfo: () => sceneRenderer.getTangentEdgeInfo(), deleteAllGuides, resetAxes, commitAnnotationEditorText, cancelAnnotationEditor, getAnnotationLabel, getInstanceRenderedInherited: (id: bigint) => sceneRenderer.debugInstanceInherited(id), getAnnotationTextWorldPosition, toggleSectionActive, getSectionState, getSectionRenderInfo, exportGlb, exportStl, export3mf, exportUsdz, toggleProjection, getProjection: () => rig.projection, setFov, armTextPlacement, armLibraryPlacement, armImagePlacement, clearSnapHold: () => snapService.clearHold(), setFlyLatched, toggleFirstPerson, toggleFlyLatched: () => setFlyLatched(firstPersonActive || !flyLatched), getFlyState: () => ({ ...flyState }) }
       apiRefRef.current.current.getCageOverlayInfo = () => sceneRenderer.getCageOverlayInfo()
     }
 
@@ -9453,6 +9455,15 @@ export default function Viewport({
     // OrbitControls alone while a flight owns it.
     let flyHold = false
     let flyLatched = false
+    let firstPersonActive = false
+    let firstPerson: FirstPersonNavigation | null = null
+    let firstPersonRequest = 0
+    let collisionRevision = -1
+    let lastFirstPersonEye: WalkV3 | null = null
+    let firstPersonPaused = false
+    let firstPersonSprint = false
+    const walkingKeys = new Set<NonNullable<ReturnType<typeof flyKeyForCode>>>()
+
 
     // Switch tool by name
     // The tool whose cursor the canvas currently shows — re-applied when the
@@ -9559,7 +9570,7 @@ export default function Viewport({
       // Picking a camera tool (Orbit/Pan/Zoom/Zoom Window) ends a LATCHED
       // flight (review finding): those tools need OrbitControls live, and a
       // flight holds it disabled. A right-button hold is unaffected.
-      if (flyLatched && activeCameraTool !== null) setFlyLatched(false)
+      if (flyLatched && (activeCameraTool !== null || firstPersonActive)) setFlyLatched(false)
       // A mid-hold Ctrl/Meta tap must not survive a tool switch: without
       // this, holding Ctrl on Scale then clicking over to Push/Pull before
       // releasing would leave a tap armed against the OLD tool, and the
@@ -12798,10 +12809,10 @@ export default function Viewport({
     }
 
     function reportFly(): void {
-      const mode: FlyMode = flyHold ? 'hold' : flyLatched ? 'latched' : 'off'
+      const mode: FlyMode = firstPersonActive ? 'first-person' : flyHold ? 'hold' : flyLatched ? 'latched' : 'off'
       const next: FlyState = {
         mode,
-        speedText: mode === 'off' ? '' : formatFlySpeed(flight.baseSpeedMps, getLengthSystem()),
+        speedText: mode === 'off' || mode === 'first-person' ? '' : formatFlySpeed(flight.baseSpeedMps, getLengthSystem()),
         locked: cursorLock.locked,
         canLock: cursorLock.available,
       }
@@ -12886,7 +12897,7 @@ export default function Viewport({
     function flyApplyPose(eye: WalkV3, reresolve = true): void {
       applyWalkthroughPose(eye, forwardFromYawPitch(flyYaw, flyPitch))
       syncWalkthroughToolFromCamera()
-      if (reresolve) reresolveToolAtPointer()
+      if (reresolve && !firstPersonActive) reresolveToolAtPointer()
       recordCameraInput()
       noteCameraMoved()
     }
@@ -12911,6 +12922,31 @@ export default function Viewport({
       const dt = nowMs - flyLastFrameMs
       flyLastFrameMs = nowMs
       flySeedFromCamera()
+      if (firstPersonActive) {
+        if (firstPerson === null || firstPersonPaused) return
+        const original = currentEye()
+        if (lastFirstPersonEye !== null && original.some((value, i) => value !== lastFirstPersonEye?.[i])) {
+          setFlyLatched(false)
+          return
+        }
+        if (collisionRevision !== sceneRenderer.collisionRevision) {
+          prepareWalkingSurfaces(firstPerson, original)
+        }
+        let eye = original
+        // Bound each physics step and discard large background-tab deltas.
+        let remaining = Math.min(0.1, dt / 1000)
+        while (remaining > 0) {
+          const step = Math.min(remaining, 1 / 60)
+          eye = firstPerson.step(step, flyYaw, walkingKeys, firstPersonSprint)
+          remaining -= step
+        }
+        if (eye.some((value, i) => Math.abs(value - original[i]) > 1e-6)) {
+          flyApplyPose(eye, false)
+          lastFirstPersonEye = eye
+        }
+        flyRaf = requestAnimationFrame(flyFrame)
+        return
+      }
       const d = flight.step(dt, flyYaw, flyPitch)
       if (d[0] !== 0 || d[1] !== 0 || d[2] !== 0) {
         const eye = currentEye()
@@ -12980,7 +13016,7 @@ export default function Viewport({
     }
 
     function flyHoldBegin(ev: PointerEvent): void {
-      if (flyHold || readOnlyRef.current) return
+      if (firstPersonActive || flyHold || readOnlyRef.current) return
       flyHold = true
       flyPointerId = ev.pointerId
       flyPrevButtons = ev.buttons
@@ -13010,7 +13046,64 @@ export default function Viewport({
       }
       reportFly()
     }
+    function prepareWalkingSurfaces(navigation: FirstPersonNavigation, eye: WalkV3): void {
+      navigation.updateSurfaces((add) => sceneRenderer.visitVisibleModelMeshes(add), eye)
+      collisionRevision = sceneRenderer.collisionRevision
+    }
+
+    function stopFirstPerson(): void {
+      firstPersonActive = false
+      firstPersonRequest++
+      firstPerson?.dispose()
+      firstPerson = null
+      lastFirstPersonEye = null
+      walkingKeys.clear()
+      firstPersonSprint = false
+      firstPersonPaused = false
+    }
+
+    function toggleFirstPerson(): void {
+      if (firstPersonActive) {
+        setFlyLatched(false)
+        return
+      }
+      if (readOnlyRef.current) return
+      if (flyHold) flyHoldEnd()
+      if (flyLatched) setFlyLatched(false)
+      firstPersonActive = true
+      const request = ++firstPersonRequest
+      flyLatched = true
+      flyBegin()
+      const center = flyViewCenterScreen()
+      cursorLock.request(center.x, center.y)
+      reportFly()
+      void import('./firstPersonNavigation').then(async ({ FirstPersonNavigation, initFirstPersonPhysics }) => {
+        await initFirstPersonPhysics()
+        if (request !== firstPersonRequest) return
+        const eye = currentEye()
+        const forward = currentForward()
+        flyEnsurePerspective()
+        applyWalkthroughPose(eye, forward)
+        const navigation = new FirstPersonNavigation()
+        firstPerson = navigation
+        prepareWalkingSurfaces(navigation, eye)
+        const spawn = navigation.spawn(eye)
+        if (spawn !== eye) flyApplyPose(spawn, false)
+        lastFirstPersonEye = currentEye()
+        if (!firstPersonPaused) flyEnsureLoop()
+      }).catch(() => {
+        if (request !== firstPersonRequest) return
+        setFlyLatched(false)
+        handleToast(t`The First Person collision engine could not start.`)
+      })
+    }
+
     function setFlyLatched(on: boolean): void {
+      if (firstPersonActive) {
+        stopFirstPerson()
+        setFlyLatched(false)
+        if (!on) return
+      }
       const want = on && !readOnlyRef.current
       if (want === flyLatched) return
       flyLatched = want
@@ -13029,6 +13122,19 @@ export default function Viewport({
     }
 
     function onFlyPointerDownCapture(ev: PointerEvent): void {
+      if (firstPersonActive) {
+        ev.preventDefault()
+        ev.stopImmediatePropagation()
+        if (ev.button === 0) {
+          firstPersonPaused = false
+          flyEnsureLoop()
+          if (!cursorLock.locked) {
+            const center = flyViewCenterScreen()
+            cursorLock.request(center.x, center.y, { gesture: true })
+          }
+        }
+        return
+      }
       if (ev.pointerType === 'touch') return
       if (ev.button === 2) {
         flyHoldBegin(ev)
@@ -13056,6 +13162,14 @@ export default function Viewport({
       }
     }
     function onFlyPointerMoveCapture(ev: PointerEvent): void {
+      if (firstPersonActive) {
+        ev.stopImmediatePropagation()
+        if (cursorLock.locked) {
+          const { dx, dy } = flyLookDelta(true, ev, { x: 0, y: 0 })
+          if (dx !== 0 || dy !== 0) flyLook(dx, dy, LOOK_AROUND_RAD_PER_PIXEL, false)
+        }
+        return
+      }
       if (ev.pointerType === 'touch') return
       if (!cursorLock.locked) noteFlyScreenOffset(ev)
       const prev = flyPrevButtons
@@ -13126,6 +13240,10 @@ export default function Viewport({
       }
     }
     function onFlyPointerUpCapture(ev: PointerEvent): void {
+      if (firstPersonActive) {
+        ev.stopImmediatePropagation()
+        return
+      }
       if (ev.pointerId === flyLockClickPointerId) {
         flyLockClickPointerId = null
         if (ev.button === 0) {
@@ -13148,6 +13266,7 @@ export default function Viewport({
       // Ours entirely: no dolly, no fov, no pivot retarget behind it.
       ev.preventDefault()
       ev.stopImmediatePropagation()
+      if (firstPersonActive && (ev.ctrlKey || cursorLock.locked)) return
       if (flyHold || ev.ctrlKey || cursorLock.locked) {
         // Speed (§3.3): the wheel while the button is held, or whenever
         // the cursor is locked (the mouse or finger looks, so the wheel
@@ -13175,6 +13294,7 @@ export default function Viewport({
     function onFlyGesture(ev: Event): void {
       if (!flyEngaged()) return
       ev.preventDefault()
+      if (firstPersonActive) return
       const scale = (ev as Event & { scale?: number }).scale
       if (ev.type === 'gesturestart' || typeof scale !== 'number' || !(scale > 0)) {
         flyGestureScale = 1
@@ -13189,6 +13309,7 @@ export default function Viewport({
     function flyKeyBelongsElsewhere(ev: KeyboardEvent): boolean {
       const t = ev.target as HTMLElement | null
       if (t !== null && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return true
+      if (firstPersonActive) return false
       // A tool mid-measurement-entry owns the keyboard (§3.6) — "45deg" has
       // a d and an e in it. The same per-key reading `ViewportApi.
       // isCapturingInput` gives App's shortcut gates (declared in the api
@@ -13210,6 +13331,17 @@ export default function Viewport({
         setFlyLatched(false)
         return
       }
+      if (firstPersonActive) {
+        const key = flyKeyForCode(ev.code)
+        if (key === null && ev.key !== 'Shift') return
+        ev.preventDefault()
+        ev.stopImmediatePropagation()
+        firstPersonPaused = false
+        if (ev.key === 'Shift') firstPersonSprint = true
+        if (key !== null && key !== 'up' && key !== 'down') walkingKeys.add(key)
+        flyEnsureLoop()
+        return
+      }
       if (ev.key === 'Shift') {
         ev.preventDefault()
         ev.stopPropagation()
@@ -13229,13 +13361,25 @@ export default function Viewport({
       flyEnsureLoop()
     }
     function onFlyKeyUpCapture(ev: KeyboardEvent): void {
-      if (ev.key === 'Shift') flight.setSprint(false)
+      if (ev.key === 'Shift') {
+        flight.setSprint(false)
+        firstPersonSprint = false
+      }
       const key = flyKeyForCode(ev.code)
-      if (key !== null) flight.release(key)
+      if (key !== null) {
+        flight.release(key)
+        walkingKeys.delete(key)
+      }
     }
     function onWindowBlurClearsFly(): void {
       // A blur swallows both the keyup and the pointerup (Cmd-Tab mid-hold).
       flight.stop()
+      if (firstPersonActive) {
+        firstPersonPaused = true
+        walkingKeys.clear()
+        firstPersonSprint = false
+        flyStopLoop()
+      }
       if (flyHold) flyHoldEnd()
       // A latched flight stays on but gives the cursor back: the other
       // app needs it. A click on the view locks again.
@@ -13250,6 +13394,10 @@ export default function Viewport({
       if (!flyLatched || flyHold) return
       const t = ev.target as HTMLElement | null
       if (t === null || !(t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      if (firstPersonActive) {
+        setFlyLatched(false)
+        return
+      }
       cursorLock.release()
       reportFly()
     }
@@ -13363,6 +13511,7 @@ export default function Viewport({
       window.removeEventListener('keyup', onPrecisionKey)
       window.removeEventListener('blur', onWindowBlurClearsPrecision)
       flyStopLoop()
+      stopFirstPerson()
       if (flyLockLossTimer !== null) {
         clearTimeout(flyLockLossTimer)
         flyLockLossTimer = null
