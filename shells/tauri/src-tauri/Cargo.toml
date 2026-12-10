@@ -32,7 +32,7 @@ library = { path = "../../../crates/library" }
 plugin-host = { path = "../../../crates/plugin-host", features = ["fs"] }
 plugin-manifest = { path = "../../../crates/plugin-manifest" }
 tauri = { version = "2.11.2", features = [] }
-tauri-plugin-dialog = "~2.8.4"
+tauri-plugin-dialog = { version = "~2.8.4", default-features = false, features = ["xdg-portal"] }
 tauri-plugin-clipboard-manager = "~2.5.0"
 # Second launches (Windows/Linux file-association double-clicks) must join the
 # running instance: per-window-label autosave/recovery namespacing and
