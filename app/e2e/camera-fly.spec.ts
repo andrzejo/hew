@@ -608,9 +608,12 @@ test('First Person lands on the upper floor, crouches, jumps, and stops at a wal
     hew.setCamera({ position: [-2, 0, 9], target: [0, 0, 9], up: [0, 0, 1], fovDeg: 45 })
   })
 
+  const dock = page.getByTestId('contextual-dock')
+  await expect(dock).toBeVisible()
   await page.getByRole('button', { name: 'Camera' }).click()
   await page.getByText('First Person', { exact: true }).click()
   await expect(flyHint(page)).toHaveText('First Person')
+  await expect(dock).toHaveCount(0)
   await expect.poll(async () => (await readCameraState(page)).eye[2]).toBeCloseTo(4.655, 1)
 
   await page.keyboard.down('c')
@@ -636,4 +639,5 @@ test('First Person lands on the upper floor, crouches, jumps, and stops at a wal
   }
   await page.keyboard.press('Escape')
   await expect(flyHint(page)).toHaveCount(0)
+  await expect(dock).toBeVisible()
 })

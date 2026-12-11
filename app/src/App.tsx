@@ -9588,6 +9588,7 @@ export default function App() {
   // oxlint-disable-next-line lingui/no-unlocalized-strings -- keyboard shortcut label
   const precisionKeys = isMac ? '⌘⌥' : 'Ctrl+Alt'
   // The status bar's movement keys while flying (fly-navigation.md §4).
+  const firstPersonActive = fly.mode === 'first-person'
   const flyKeys =
     fly.mode === 'first-person'
       ? fly.locked
@@ -10360,7 +10361,7 @@ export default function App() {
           {/* Inference & viewport feedback (`07_inference_feedback.md`)
               — all net-new DOM overlays; Viewport.tsx rendered none of this
               before this milestone. */}
-          <InferenceOverlays store={inferenceStore} detailFor={hoverDetailFor} />
+          {!firstPersonActive && <InferenceOverlays store={inferenceStore} detailFor={hoverDetailFor} />}
           {/* The in-viewport annotation text editor (docs/design/
               dimensions-text.md): double-click-to-edit an existing dimension/
               leader, or the Text tool's second click wording a new leader. */}
@@ -10584,7 +10585,7 @@ export default function App() {
               nothing is selected and the cursor is aimed at a sketch region
               — an explicit selection's dock always wins over this hint.
               View ▸ Contextual Dock turns it off entirely. */}
-          {!dockHidden && (
+          {!dockHidden && !firstPersonActive && (
           <div style={{ display: 'contents' }} onPointerOver={() => setInferenceInfo(null)}>
             <ContextualDock
               selectedIds={selectedIds}
@@ -11006,7 +11007,7 @@ export default function App() {
             {/* The tool keeps working underneath, so its own stage guidance
                 ("Click the next point…") stays visible after the keys —
                 a latched flight can last a whole drawing session. */}
-            {(toolStageHint ?? '') !== '' && (
+            {!firstPersonActive && (toolStageHint ?? '') !== '' && (
               <>
                 <span style={{ color: 'var(--text-section)' }} aria-hidden="true">·</span>
                 {/* Truncated rather than wrapped: the legend plus a long stage
