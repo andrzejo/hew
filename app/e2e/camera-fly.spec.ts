@@ -614,6 +614,7 @@ test('First Person lands on the upper floor, crouches, jumps, and stops at a wal
   await page.getByText('First Person', { exact: true }).click()
   await expect(flyHint(page)).toHaveText('First Person')
   await expect(dock).toHaveCount(0)
+  await expect.poll(async () => (await readCameraState(page)).fovDeg).toBe(75)
   await expect.poll(async () => (await readCameraState(page)).eye[2]).toBeCloseTo(4.655, 1)
 
   await page.keyboard.down('c')
@@ -640,4 +641,21 @@ test('First Person lands on the upper floor, crouches, jumps, and stops at a wal
   await page.keyboard.press('Escape')
   await expect(flyHint(page)).toHaveCount(0)
   await expect(dock).toBeVisible()
+  expect((await readCameraState(page)).fovDeg).toBe(45)
+
+  await page.getByRole('button', { name: 'Camera' }).click()
+  await page.getByText('First Person', { exact: true }).click()
+  await expect.poll(async () => (await readCameraState(page)).fovDeg).toBe(75)
+  const center = await canvasCenter(page)
+  await page.mouse.move(center.x, center.y)
+  await page.keyboard.down('Shift')
+  try {
+    await page.mouse.wheel(0, 100)
+    await expect.poll(async () => (await readCameraState(page)).fovDeg).not.toBe(75)
+  } finally {
+    await page.keyboard.up('Shift')
+  }
+  const changedFov = (await readCameraState(page)).fovDeg
+  await page.keyboard.press('Escape')
+  expect((await readCameraState(page)).fovDeg).toBe(changedFov)
 })

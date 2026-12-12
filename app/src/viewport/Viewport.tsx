@@ -2938,6 +2938,7 @@ export default function Viewport({
     // change beyond this declaration and the projection-specific ones this
     // effort converts explicitly.
     const rig = new CameraRig(el.clientWidth / el.clientHeight, MOUNT_LIMITS.near, MOUNT_LIMITS.far)
+    let firstPersonPreviousFov: number | null = null
     let camera: THREE.PerspectiveCamera | THREE.OrthographicCamera = rig.active
     // The WORLD-LENGTH view state (docs/design/camera.md §1, cameraDepth.ts):
     // `far` sizes the grid footprint and axes half-length, `maxDistance`
@@ -5373,7 +5374,7 @@ export default function Viewport({
       }
       fovEntryBuffer = null
       if (parsed !== null) {
-        rig.setFov(parsed.fovDeg)
+        applyFovChange(parsed.fovDeg)
         controls.update()
         scheduleRender()
       }
@@ -5677,7 +5678,7 @@ export default function Viewport({
         return
       }
       const [, py] = canvasPoint(ev)
-      rig.setFov(fovDragValue(fovDragState, py))
+      applyFovChange(fovDragValue(fovDragState, py))
       controls.update()
       // Readout tracks every tick (design §3) — refreshFovReadout already
       // refuses to stomp an in-progress typed buffer.
@@ -5765,7 +5766,7 @@ export default function Viewport({
       // same stale-readout/silently-discarded-change bug shape if a typed
       // buffer is left open underneath it.
       cancelFovEntry()
-      rig.setFov(fovAfterWheel(rig.fovDeg, ev.deltaY))
+      applyFovChange(fovAfterWheel(rig.fovDeg, ev.deltaY))
       controls.update()
       refreshFovReadout()
       scheduleRender()
@@ -7498,7 +7499,7 @@ export default function Viewport({
       rig.perspective.position.set(position[0], position[1], position[2])
       controls.target.set(target[0], target[1], target[2])
       rig.perspective.up.set(up[0], up[1], up[2])
-      rig.setFov(fovDeg)
+      applyFovChange(fovDeg)
       if (projection === 'parallel') {
         rig.toggleProjection(controls.target)
         rebindControlsForProjectionChange()
@@ -7863,7 +7864,7 @@ export default function Viewport({
       const levelled = levelledUp(state.eye, state.target, state.up)
       rig.perspective.up.set(levelled[0], levelled[1], levelled[2])
       appliedPose = { eye: state.eye, target: state.target, up: state.up }
-      rig.setFov(state.fovDeg)
+      applyFovChange(state.fovDeg)
       // A scene camera holding a frame ratio: hold it (set before the
       // parallel toggle so the frustum is sized through the fit).
       rig.setFrameAspect(state.aspectRatio ?? null)
@@ -10160,11 +10161,17 @@ export default function Viewport({
     // matches CameraRig's default.
     onProjectionChangeRef.current?.(rig.projection)
 
+    function applyFovChange(deg: number): void {
+      const previous = rig.fovDeg
+      rig.setFov(deg)
+      if (rig.fovDeg !== previous) firstPersonPreviousFov = null
+    }
+
     /** Direct fov setter (design §2): typing into the Zoom tool's VCB (see
      * `commitFovEntry` above) is the normal interactive path; this is the
      * equivalent direct/test entry point ViewportApi exposes alongside it. */
     function setFov(deg: number): void {
-      rig.setFov(deg)
+      applyFovChange(deg)
       controls.update()
       refreshFovReadout()
       scheduleRender()
@@ -13054,6 +13061,11 @@ export default function Viewport({
 
     function stopFirstPerson(): void {
       firstPersonActive = false
+      if (firstPersonPreviousFov !== null) {
+        rig.setFov(firstPersonPreviousFov)
+        firstPersonPreviousFov = null
+        scheduleRender()
+      }
       firstPersonRequest++
       firstPerson?.dispose()
       firstPerson = null
@@ -13073,6 +13085,7 @@ export default function Viewport({
       if (flyHold) flyHoldEnd()
       if (flyLatched) setFlyLatched(false)
       firstPersonActive = true
+      firstPersonPreviousFov = rig.fovDeg
       const request = ++firstPersonRequest
       flyLatched = true
       flyBegin()
@@ -13085,6 +13098,7 @@ export default function Viewport({
         const eye = currentEye()
         const forward = currentForward()
         flyEnsurePerspective()
+        if (firstPersonPreviousFov !== null) rig.setFov(75)
         applyWalkthroughPose(eye, forward)
         const navigation = new FirstPersonNavigation()
         firstPerson = navigation
@@ -13268,6 +13282,11 @@ export default function Viewport({
       // Ours entirely: no dolly, no fov, no pivot retarget behind it.
       ev.preventDefault()
       ev.stopImmediatePropagation()
+      if (firstPersonActive && ev.shiftKey && !ev.ctrlKey && rig.projection === 'perspective') {
+        applyFovChange(fovAfterWheel(rig.fovDeg, ev.deltaY))
+        scheduleRender()
+        return
+      }
       if (firstPersonActive && (ev.ctrlKey || cursorLock.locked)) return
       if (flyHold || ev.ctrlKey || cursorLock.locked) {
         // Speed (§3.3): the wheel while the button is held, or whenever
