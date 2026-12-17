@@ -89,6 +89,12 @@ function stripPreviewRegistry(): Plugin {
       __HEW_BETA__: JSON.stringify(isBeta),
       __HEW_REPORT_DEV_PROXY__: JSON.stringify(command === 'serve' && Boolean(reportProxyTarget)),
     },
+    optimizeDeps: {
+      // The standalone viewer example imports from its own distribution.
+      entries: ['index.html'],
+      // Prebundle the lazy FPP dependency before its first use can reload the view.
+      include: ['@dimforge/rapier3d-compat'],
+    },
     server: {
       // Under `tauri dev` the shell's webview loads the FIXED devUrl from
       // tauri.conf.json (http://localhost:5173). If another dev server —

@@ -2652,6 +2652,14 @@ msgid "Click the second point."
 msgstr "Klicken Sie auf den zweiten Punkt."
 
 #: src/App.tsx
+#~ msgid "Click the view to lock the mouse · W A S D walk · scroll looks · Esc exits"
+#~ msgstr ""
+
+#: src/App.tsx
+msgid "Click the view to lock the mouse · W A S D walk · Space jumps · hold C to crouch · scroll looks · Esc exits"
+msgstr ""
+
+#: src/App.tsx
 msgid "click the view to look with the mouse · W S forward/back · A D strafe · E Q up/down · scroll looks · pinch sets speed · Shift fast · Esc exits"
 msgstr "In die Ansicht klicken, um mit der Maus umzusehen · W S vor/zurück · A D seitwärts · E Q hoch/runter · Scrollen zum Umsehen · Zwei-Finger-Zoom ändert das Tempo · Umschalt schnell · Esc beendet"
 
@@ -4618,6 +4626,13 @@ msgstr "Firefox konnte den 3D-Grafikkontext, den Hew braucht (WebGL2), nicht ers
 msgid "first person"
 msgstr "Ich-Perspektive"
 
+#: src/App.tsx
+#: src/i18n/nativeMenu.ts
+#: src/palette/registry.ts
+#: src/panels/MenuBar.tsx
+msgid "First Person"
+msgstr ""
+
 #: src/panels/PrintDialog.tsx
 #: src/shop/PrintSheet.tsx
 msgid "Fit"
@@ -4824,6 +4839,10 @@ msgstr "Diesen Bericht vergessen …"
 #: src/settings/UnitsPane.tsx
 msgid "Format"
 msgstr "Format"
+
+#: src/palette/registry.ts
+msgid "fpp"
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "fps"
@@ -11539,6 +11558,10 @@ msgid "The fillet would cut into other geometry."
 msgstr "Die Abrundung würde in andere Geometrie schneiden."
 
 #: src/viewport/Viewport.tsx
+msgid "The First Person collision engine could not start."
+msgstr ""
+
+#: src/viewport/Viewport.tsx
 msgid "The graphics context was lost (this can follow sleep/resume or a driver reset on Linux). Recovering automatically when it returns…"
 msgstr "Der Grafikkontext ging verloren (das kann nach Ruhezustand/Aufwachen oder einem Treiber-Reset unter Linux passieren). Wird automatisch wiederhergestellt, sobald er zurückkehrt …"
 
@@ -13335,6 +13358,14 @@ msgid "W"
 msgstr "B"
 
 #: src/App.tsx
+#~ msgid "W A S D walk · mouse looks · Shift faster · Esc exits"
+#~ msgstr ""
+
+#: src/App.tsx
+msgid "W A S D walk · Space jumps · hold C to crouch · mouse looks · Shift faster · Esc exits"
+msgstr ""
+
+#: src/App.tsx
 msgid "W S forward/back · A D strafe · E Q up/down · mouse or trackpad looks · wheel or pinch sets speed · Shift fast · Esc exits"
 msgstr "W S vor/zurück · A D seitwärts · E Q hoch/runter · Maus oder Trackpad zum Umsehen · Mausrad oder Zwei-Finger-Zoom ändert das Tempo · Umschalt schnell · Esc beendet"
 
@@ -13367,6 +13398,10 @@ msgstr "Gehen"
 msgctxt "tool"
 msgid "Walk"
 msgstr "Gehen"
+
+#: src/palette/registry.ts
+msgid "Walk through the model with gravity and collisions."
+msgstr ""
 
 #: src/palette/registry.ts
 msgid "walkthrough"
