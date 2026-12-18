@@ -2023,7 +2023,7 @@ export function MenuBar({
             )}
             {renderExtraTail('help')}
             <div style={SEPARATOR_STYLE} />
-            <div className="hew-ltr" style={{ padding: '4px 12px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+            <div className="hew-ltr" style={{ padding: '4px 12px', color: 'var(--text-secondary)', fontSize: 'var(--font-size-menu-item, 13px)', whiteSpace: 'nowrap' }}>
               {appBuildLabel()}
             </div>
           </DropdownPanel>
