@@ -5965,11 +5965,15 @@ fn main() {
                 None,
             )?;
 
-            let help_build_info =
-                MenuItemBuilder::with_id("help-build-info", format!("Hew {}", version::VERSION))
-                    .enabled(false)
-                    .build(handle)?;
-            gated.insert("help-build-info".to_string(), help_build_info.clone());
+            let help_build_info = gated_item(
+                handle,
+                &mut gated,
+                "help-build-info",
+                &format!("Hew {}", version::VERSION),
+                None,
+                None,
+            )?;
+            help_build_info.set_enabled(false)?;
 
             let help_menu = SubmenuBuilder::with_id(handle, "submenu:help", lbl!("submenu:help"))
                 .item(&help_guide)
