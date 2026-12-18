@@ -36,7 +36,7 @@ import { useKeymap } from '../keymap/useKeymap'
 import type { StandardView } from '../viewport/Viewport'
 import { MENU } from '../health/healthCopy'
 import { isComposingKey } from '../input/keyboard'
-import { appVersionString, isBetaBuild } from '../buildInfo'
+import { appBuildLabel, appVersionString, isBetaBuild } from '../buildInfo'
 import type { ExtraMenuNode } from './extraItems'
 
 export interface MenuBarProps {
@@ -2022,6 +2022,10 @@ export function MenuBar({
               </>
             )}
             {renderExtraTail('help')}
+            <div style={SEPARATOR_STYLE} />
+            <div className="hew-ltr" style={{ padding: '4px 12px', color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
+              {appBuildLabel()}
+            </div>
           </DropdownPanel>
         )}
       </div>

@@ -858,6 +858,18 @@ describe('MenuBar', () => {
 
   // --- Help / View one-off actions ---
 
+  it('shows the version and UTC build date in Help', () => {
+    vi.stubGlobal('__HEW_VERSION__', '1.6.0-pre.fpp-build')
+    vi.stubGlobal('__HEW_BUILD_DATE__', '2026-12-18')
+    try {
+      render(<MenuBar {...defaultProps} />)
+      fireEvent.click(screen.getByRole('button', { name: /^help$/i }))
+      expect(screen.getByText('Hew 1.6.0-pre.fpp-build · 2026-12-18 UTC')).toBeVisible()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('Help > Search hands typed text to onHelpSearch and closes the menu', () => {
     const onHelpSearch = vi.fn()
     render(<MenuBar {...defaultProps} onHelpSearch={onHelpSearch} />)

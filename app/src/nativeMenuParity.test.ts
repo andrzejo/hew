@@ -964,9 +964,9 @@ describe('native item to command map (lost actions D29)', () => {
   ]
 
   /** First-party items that run no app command: the updater's, and the
-   *  Recent submenu's (disabled whole, D22) and the window list. */
+   *  Recent submenu's (disabled whole, D22), the window list and the build label. */
   const noCommand = (id: string) =>
-    id === 'app-check-updates' || id === 'recent-clear' || id.startsWith('recent:') || id.startsWith('win-focus:')
+    id === 'app-check-updates' || id === 'help-build-info' || id === 'recent-clear' || id.startsWith('recent:') || id.startsWith('win-focus:')
 
   it('reads the shell (so the checks below are not vacuous)', () => {
     expect(Object.keys(arms()).length).toBeGreaterThan(100)
