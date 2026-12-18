@@ -5955,12 +5955,20 @@ fn main() {
                 None,
             )?;
 
+            let help_build_info =
+                MenuItemBuilder::with_id("help-build-info", format!("Hew {}", version::VERSION))
+                    .enabled(false)
+                    .build(handle)?;
+            gated.insert("help-build-info".to_string(), help_build_info.clone());
+
             let help_menu = SubmenuBuilder::with_id(handle, "submenu:help", lbl!("submenu:help"))
                 .item(&help_guide)
                 .separator()
                 .item(&help_report_bug)
                 .item(&help_sent_reports)
                 .item(&win_debug_log)
+                .separator()
+                .item(&help_build_info)
                 .build()?;
             // ----------------------------------------------------------------
             // Assemble and set the menu bar

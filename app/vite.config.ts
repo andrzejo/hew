@@ -86,6 +86,7 @@ function stripPreviewRegistry(): Plugin {
     define: {
       __HEW_PREVIEW__: JSON.stringify(previewOn),
       __HEW_VERSION__: JSON.stringify(appVersion),
+      __HEW_BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
       __HEW_BETA__: JSON.stringify(isBeta),
       __HEW_REPORT_DEV_PROXY__: JSON.stringify(command === 'serve' && Boolean(reportProxyTarget)),
     },

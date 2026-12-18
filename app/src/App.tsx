@@ -34,6 +34,7 @@ import { MaterialPalette } from './panels/MaterialPalette'
 import { MenuBar } from './panels/MenuBar'
 import { CAMERA_HANDOFF_TOOL_NAMES } from './panels/cameraHandoffTools'
 import { TitleBar } from './TitleBar'
+import { appBuildLabel } from './buildInfo'
 import { isCoarsePointer, isLinux, isMac, isWindows } from './platform'
 import { forwardToTextField, isOutlinerFilterFocused, isTextFieldFocused, pasteTextIntoFocusedField } from './clipboard/textFieldPaste'
 import { nextPaint } from './paint'
@@ -9252,7 +9253,11 @@ export default function App() {
     // D22: the Open Recent submenu greys whole.
     enabled['submenu:open-recent'] = !pluginBusy
     // "Undo Push/Pull" / "Redo Move" (docs/design/v1.1-cycle.md).
-    const text: Record<string, string> = { 'edit-undo': undoLabel, 'edit-redo': redoLabel }
+    const text: Record<string, string> = {
+      'edit-undo': undoLabel,
+      'edit-redo': redoLabel,
+      'help-build-info': appBuildLabel(),
+    }
     loadMenuBridge()
       .then(({ invoke }) => invoke('sync_menu_state', { checked, enabled, text }))
       .catch(() => { /* shell without the command (older build) — ignore */ })
